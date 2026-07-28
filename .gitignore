@@ -11,6 +11,10 @@ lerna-debug.log*
 node_modules
 **/node_modules
 
+# Database files
+backend/data/db
+backend/data/*.log
+
 # Build outputs
 dist
 dist-ssr
