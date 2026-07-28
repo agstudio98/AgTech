@@ -1,0 +1,16 @@
+{
+  "name": "agtech-ecommerce",
+  "version": "1.0.0",
+  "description": "AG Tech E-Commerce Web Application",
+  "main": "backend/app.js",
+  "scripts": {
+    "postinstall": "npm install --prefix backend && npm install --prefix frontend",
+    "build": "npm run build --prefix frontend",
+    "start": "node backend/app.js",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend"
+  },
+  "keywords": [],
+  "author": "AG Tech",
+  "license": "ISC"
+}

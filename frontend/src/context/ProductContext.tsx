@@ -1,0 +1,236 @@
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import type { Product, Order, PaymentMethodConfig, OrderStatus } from '../types';
+import { INITIAL_PRODUCTS } from '../data/initialProducts';
+import { INITIAL_ORDERS } from '../data/mockOrders';
+import { INITIAL_PAYMENT_METHODS } from '../data/paymentMethods';
+import {
+  getPublicProducts,
+  createAdminProductApi,
+  updateAdminProductApi,
+  deleteAdminProductApi,
+  createOrderApi,
+  updateOrderStatusApi
+} from '../services/api';
+
+interface ProductContextType {
+  products: Product[];
+  orders: Order[];
+  paymentMethods: PaymentMethodConfig[];
+  addProduct: (product: Omit<Product, 'id'>) => Promise<void>;
+  updateProduct: (id: string, updated: Partial<Product>) => Promise<void>;
+  deleteProduct: (id: string) => Promise<void>;
+  addOrder: (order: Omit<Order, 'id' | 'date'>) => Order;
+  updateOrderStatus: (orderId: string, status: OrderStatus) => void;
+  updatePaymentMethod: (id: string, updated: Partial<PaymentMethodConfig>) => void;
+  metrics: {
+    totalSales: number;
+    totalProfit: number;
+    totalOrdersCount: number;
+    averageRoi: number;
+    inventoryCost: number;
+  };
+  refreshProducts: () => Promise<void>;
+}
+
+const ProductContext = createContext<ProductContextType | undefined>(undefined);
+
+export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>(INITIAL_PAYMENT_METHODS);
+
+  const refreshProducts = async () => {
+    try {
+      const apiProducts = await getPublicProducts();
+      if (Array.isArray(apiProducts)) {
+        setProducts(apiProducts);
+      }
+    } catch (err) {
+      console.warn('[ProductContext] Error fetching products:', err);
+    }
+  };
+
+  useEffect(() => {
+    refreshProducts();
+  }, []);
+
+  // CRUD Product Actions
+  const addProduct = async (productData: Omit<Product, 'id'>) => {
+    const tempId = `prod-${Date.now().toString().slice(-4)}`;
+    const newProduct: Product = {
+      ...productData,
+      id: tempId
+    };
+    setProducts((prev) => [newProduct, ...prev]);
+
+    try {
+      const created = await createAdminProductApi(productData);
+      if (created && (created.id || (created as any)._id)) {
+        const finalId = created.id || (created as any)._id.toString();
+        setProducts((prev) =>
+          prev.map((p) => (p.id === tempId ? { ...p, ...created, id: finalId } : p))
+        );
+      }
+    } catch (err) {
+      console.warn('[ProductContext] Saved product locally:', err);
+    }
+  };
+
+  const updateProduct = async (id: string, updated: Partial<Product>) => {
+    setProducts((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, ...updated } : p))
+    );
+
+    try {
+      await updateAdminProductApi(id, updated);
+    } catch (err) {
+      console.warn('[ProductContext] Updated product locally:', err);
+    }
+  };
+
+  const deleteProduct = async (id: string) => {
+    setProducts((prev) => prev.filter((p) => p.id !== id));
+
+    try {
+      await deleteAdminProductApi(id);
+    } catch (err) {
+      console.warn('[ProductContext] Deleted product locally:', err);
+    }
+  };
+
+  // Order Actions
+  const addOrder = (orderData: Omit<Order, 'id' | 'date'>): Order => {
+    const newId = `AG-${Math.floor(1000 + Math.random() * 9000)}`;
+    const now = new Date();
+    const formattedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+    const newOrder: Order = {
+      ...orderData,
+      id: newId,
+      date: formattedDate
+    };
+
+    // Deduct stock for ordered items locally
+    setProducts((prev) =>
+      prev.map((prod) => {
+        const orderedItem = orderData.items.find((i) => i.productId === prod.id);
+        if (orderedItem) {
+          return {
+            ...prod,
+            stock: Math.max(0, prod.stock - orderedItem.quantity)
+          };
+        }
+        return prod;
+      })
+    );
+
+    setOrders((prev) => [newOrder, ...prev]);
+
+    // Send order to backend asynchronously
+    createOrderApi({
+      customer: {
+        name: orderData.customerName,
+        phone: orderData.customerPhone,
+        email: 'cliente@agtech.com',
+        address: orderData.customerAddress,
+        city: 'Showroom'
+      },
+      items: orderData.items.map((item) => ({
+        id: item.productId,
+        name: item.name,
+        price: item.unitPrice,
+        quantity: item.quantity
+      })),
+      paymentMethod: orderData.paymentMethod,
+      shippingMethod: orderData.shippingMethod,
+      shippingCost: orderData.shippingCost
+    }).catch((err) => console.warn('[ProductContext] Async order error:', err));
+
+    return newOrder;
+  };
+
+  const updateOrderStatus = (orderId: string, status: OrderStatus) => {
+    setOrders((prev) =>
+      prev.map((o) => (o.id === orderId ? { ...o, status } : o))
+    );
+
+    updateOrderStatusApi(orderId, status).catch((err) =>
+      console.warn('[ProductContext] Async update order status warning:', err)
+    );
+  };
+
+  // Payment Method Config Actions
+  const updatePaymentMethod = (id: string, updated: Partial<PaymentMethodConfig>) => {
+    setPaymentMethods((prev) =>
+      prev.map((pm) => (pm.id === id ? { ...pm, ...updated } : pm))
+    );
+  };
+
+  // Compute Dashboard Metrics
+  const metrics = useMemo(() => {
+    const validOrders = orders.filter((o) => o.status !== 'Cancelado');
+    const totalSales = validOrders.reduce((sum, o) => sum + o.total, 0);
+
+    let totalProfit = 0;
+    validOrders.forEach((o) => {
+      o.items.forEach((item) => {
+        const prod = products.find((p) => p.id === item.productId);
+        const itemCost = prod ? (prod.costPrice || 0) + (prod.shippingCost || 0) : item.unitPrice * 0.4;
+        totalProfit += (item.unitPrice - itemCost) * item.quantity;
+      });
+      totalProfit += o.paymentAdjustment;
+    });
+
+    const inventoryCost = products.reduce(
+      (sum, p) => sum + ((p.costPrice || 0) + (p.shippingCost || 0)) * (p.stock || 0),
+      0
+    );
+
+    const totalCatalogCost = products.reduce(
+      (sum, p) => sum + ((p.costPrice || 0) + (p.shippingCost || 0)),
+      0
+    );
+    const totalCatalogProfit = products.reduce(
+      (sum, p) => sum + (p.price - ((p.costPrice || 0) + (p.shippingCost || 0))),
+      0
+    );
+    const averageRoi = totalCatalogCost > 0 ? (totalCatalogProfit / totalCatalogCost) * 100 : 0;
+
+    return {
+      totalSales,
+      totalProfit,
+      totalOrdersCount: orders.length,
+      averageRoi,
+      inventoryCost
+    };
+  }, [orders, products]);
+
+  return (
+    <ProductContext.Provider
+      value={{
+        products,
+        orders,
+        paymentMethods,
+        addProduct,
+        updateProduct,
+        deleteProduct,
+        addOrder,
+        updateOrderStatus,
+        updatePaymentMethod,
+        metrics,
+        refreshProducts
+      }}
+    >
+      {children}
+    </ProductContext.Provider>
+  );
+};
+
+export const useProductContext = () => {
+  const context = useContext(ProductContext);
+  if (!context) {
+    throw new Error('useProductContext must be used within a ProductProvider');
+  }
+  return context;
+};
+
