@@ -1,7 +1,9 @@
 import type { Product, Order, OrderCustomer } from '../types';
 import { INITIAL_PRODUCTS } from '../data/initialProducts';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? '/api' : 'https://agtech-backend.onrender.com/api');
 
 /**
  * Helper to execute fetch with JSON headers and error handling.
