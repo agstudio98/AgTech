@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const path = require('path');
+const fs = require('fs');
 const connectDB = require('./config/db');
 
 // Route imports
@@ -33,6 +34,19 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Root welcome endpoint (Fixes Render 404 on GET /)
+app.get('/', (req, res) => {
+  res.json({
+    status: 'ok',
+    message: 'AG Tech API E-Commerce Running on Render',
+    health: '/api/health',
+    timestamp: new Date()
+  });
+});
+
+// Favicon handler (Fixes Render 404 on GET /favicon.ico)
+app.get('/favicon.ico', (req, res) => res.status(204).end());
+
 // API Health Check
 app.get('/api/health', (req, res) => {
   res.json({
@@ -48,18 +62,20 @@ app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/admin', adminRoutes);
 
-// Static file serving for Production (Render deployment)
+// Static file serving for Production if frontend build exists
 const frontendBuildPath = path.join(__dirname, '../frontend/dist');
-app.use(express.static(frontendBuildPath));
+if (fs.existsSync(frontendBuildPath)) {
+  app.use(express.static(frontendBuildPath));
 
-app.get('/{*path}', (req, res, next) => {
-  if (req.path.startsWith('/api')) return next();
-  res.sendFile(path.join(frontendBuildPath, 'index.html'), (err) => {
-    if (err && !res.headersSent) {
-      next();
-    }
+  app.get('/{*path}', (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    res.sendFile(path.join(frontendBuildPath, 'index.html'), (err) => {
+      if (err && !res.headersSent) {
+        next();
+      }
+    });
   });
-});
+}
 
 // Error Handling Middlewares
 app.use(notFound);
@@ -75,4 +91,3 @@ app.listen(PORT, () => {
 });
 
 module.exports = app;
-
