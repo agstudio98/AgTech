@@ -12,6 +12,23 @@ import {
   updateOrderStatusApi
 } from '../services/api';
 
+const LOCAL_PRODUCTS_KEY = 'agtech_local_products';
+
+const getStoredProducts = (): Product[] => {
+  try {
+    const saved = localStorage.getItem(LOCAL_PRODUCTS_KEY);
+    return saved ? JSON.parse(saved) : [];
+  } catch (_) {
+    return [];
+  }
+};
+
+const saveStoredProducts = (prods: Product[]) => {
+  try {
+    localStorage.setItem(LOCAL_PRODUCTS_KEY, JSON.stringify(prods));
+  } catch (_) {}
+};
+
 interface ProductContextType {
   products: Product[];
   orders: Order[];
@@ -35,7 +52,10 @@ interface ProductContextType {
 const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
+  const [products, setProducts] = useState<Product[]>(() => {
+    const stored = getStoredProducts();
+    return stored.length > 0 ? stored : INITIAL_PRODUCTS;
+  });
   const [orders, setOrders] = useState<Order[]>(INITIAL_ORDERS);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodConfig[]>(INITIAL_PAYMENT_METHODS);
 
@@ -43,10 +63,28 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     try {
       const apiProducts = await getPublicProducts();
       if (Array.isArray(apiProducts)) {
-        setProducts(apiProducts);
+        const stored = getStoredProducts();
+        const map = new Map<string, Product>();
+
+        // Store API products
+        apiProducts.forEach((p) => {
+          const key = p.id || (p as any)._id;
+          if (key) map.set(key, { ...p, id: key });
+        });
+
+        // Merge locally stored products so user-added products are never wiped on refresh
+        stored.forEach((p) => {
+          if (!map.has(p.id)) {
+            map.set(p.id, p);
+          }
+        });
+
+        const merged = Array.from(map.values());
+        setProducts(merged);
+        saveStoredProducts(merged);
       }
     } catch (err) {
-      console.warn('[ProductContext] Error fetching products:', err);
+      console.warn('[ProductContext] Error fetching products from backend:', err);
     }
   };
 
@@ -61,25 +99,36 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ...productData,
       id: tempId
     };
-    setProducts((prev) => [newProduct, ...prev]);
+
+    setProducts((prev) => {
+      const updated = [newProduct, ...prev];
+      saveStoredProducts(updated);
+      return updated;
+    });
 
     try {
       const created = await createAdminProductApi(productData);
       if (created && (created.id || (created as any)._id)) {
         const finalId = created.id || (created as any)._id.toString();
-        setProducts((prev) =>
-          prev.map((p) => (p.id === tempId ? { ...p, ...created, id: finalId } : p))
-        );
+        setProducts((prev) => {
+          const updated = prev.map((p) =>
+            p.id === tempId ? { ...p, ...created, id: finalId } : p
+          );
+          saveStoredProducts(updated);
+          return updated;
+        });
       }
     } catch (err) {
-      console.warn('[ProductContext] Saved product locally:', err);
+      console.warn('[ProductContext] Backend offline/sleeping. Product saved locally:', err);
     }
   };
 
   const updateProduct = async (id: string, updated: Partial<Product>) => {
-    setProducts((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, ...updated } : p))
-    );
+    setProducts((prev) => {
+      const nextProds = prev.map((p) => (p.id === id ? { ...p, ...updated } : p));
+      saveStoredProducts(nextProds);
+      return nextProds;
+    });
 
     try {
       await updateAdminProductApi(id, updated);
@@ -89,7 +138,11 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const deleteProduct = async (id: string) => {
-    setProducts((prev) => prev.filter((p) => p.id !== id));
+    setProducts((prev) => {
+      const nextProds = prev.filter((p) => p.id !== id);
+      saveStoredProducts(nextProds);
+      return nextProds;
+    });
 
     try {
       await deleteAdminProductApi(id);
@@ -111,8 +164,8 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
 
     // Deduct stock for ordered items locally
-    setProducts((prev) =>
-      prev.map((prod) => {
+    setProducts((prev) => {
+      const updated = prev.map((prod) => {
         const orderedItem = orderData.items.find((i) => i.productId === prod.id);
         if (orderedItem) {
           return {
@@ -121,8 +174,10 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
           };
         }
         return prod;
-      })
-    );
+      });
+      saveStoredProducts(updated);
+      return updated;
+    });
 
     setOrders((prev) => [newOrder, ...prev]);
 
@@ -233,4 +288,3 @@ export const useProductContext = () => {
   }
   return context;
 };
-
