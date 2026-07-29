@@ -142,7 +142,7 @@ export const ValueProps: React.FC = () => {
                 Despachamos tu pedido en menos de 24 horas
               </h3>
               <p className="text-slate-300 text-sm max-w-2xl leading-relaxed">
-                En CABA y GBA entregamos en el día con nuestra flota de mensajería privada. Para todo el país contamos con envíos asegurados Andreani y Correo Argentino con código de seguimiento en vivo.
+                En CBA entregamos en el día con nuestra flota de mensajería privada. Para todo el país contamos con envíos asegurados Andreani y Correo Argentino con código de seguimiento en vivo.
               </p>
             </div>
 
