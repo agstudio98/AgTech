@@ -18,7 +18,7 @@ const FAQS: FAQItem[] = [
   },
   {
     question: '¿Cuánto tarda en llegar mi pedido?',
-    answer: 'Para CABA y GBA, las entregas por moto mensajería se realizan en el mismo día (comprando antes de las 14:00hs) o al día hábil siguiente. Para el resto del país, los envíos por Andreani tardan entre 48hs y 72hs hábiles con código de seguimiento en tiempo real.'
+    answer: 'Para CBA, las entregas por mensajería se realizan en el mismo día (comprando antes de las 14:00hs) o al día hábil siguiente.'
   },
   {
     question: '¿Puedo retirar mi pedido en persona?',
