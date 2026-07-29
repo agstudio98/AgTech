@@ -101,7 +101,7 @@ export const FAQSection: React.FC = () => {
             <p className="text-xs text-slate-500">Estamos listos para asesorarte de manera personalizada por WhatsApp.</p>
           </div>
           <button
-            onClick={() => window.open('https://wa.me/549351637059', '_blank')}
+            onClick={() => window.open('https://wa.me/5493516137059', '_blank')}
             className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center gap-2 shadow-md shadow-emerald-500/20 shrink-0 cursor-pointer"
           >
             <MessageCircle className="w-4 h-4" /> Hablar con Asesor Humano

@@ -16,7 +16,7 @@ export const formatPercent = (value: number): string => {
   return `${value >= 0 ? '+' : ''}${value.toFixed(1)}%`;
 };
 
-export const STORE_WHATSAPP_NUMBER = '549351637059';
+export const STORE_WHATSAPP_NUMBER = '5493516137059';
 
 /**
  * Generate direct WhatsApp purchase URL for a specific product

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShoppingBag, MessageCircle, Star, Truck, Zap, Eye } from 'lucide-react';
+import { ShoppingBag, MessageCircle, Truck, Zap, Eye } from 'lucide-react';
 import type { Product } from '../../types';
 import { formatCurrency, buildProductWhatsAppUrl } from '../../utils/formatters';
 import { useCart } from '../../context/CartContext';
@@ -75,14 +75,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }
       {/* Content */}
       <div className="flex-1 flex flex-col justify-between text-left">
         <div>
-          {/* Category & Rating */}
-          <div className="flex items-center justify-between text-xs text-slate-500 mb-1 font-medium">
+          {/* Category */}
+          <div className="text-xs text-slate-500 mb-1 font-medium">
             <span>{product.category}</span>
-            <div className="flex items-center gap-1 text-amber-500 font-semibold">
-              <Star className="w-3 h-3 fill-amber-400" />
-              <span>{product.rating}</span>
-              <span className="text-slate-400">({product.reviewsCount})</span>
-            </div>
           </div>
 
           {/* Title */}
