@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const { calculatePricing } = require('../utils/pricingCalculator');
 const { slugify } = require('../utils/slugify');
@@ -17,6 +18,17 @@ const sanitizePublicProduct = (prod) => {
   p.name = p.title;
   p.price = p.sellingPrice;
   p.id = p._id.toString();
+  return p;
+};
+
+// Helper to format admin product response with frontend-friendly aliases
+const formatAdminProduct = (prod) => {
+  const p = prod.toObject ? prod.toObject() : { ...prod };
+  p.id = p._id.toString();
+  p.name = p.title;
+  p.price = p.sellingPrice;
+  p.costPrice = p.purchasePrice;
+  p.shippingCost = p.shippingCostOrigin;
   return p;
 };
 
@@ -64,7 +76,7 @@ const getProductBySlug = async (req, res, next) => {
 
     if (!product) {
       // Fallback lookup by ObjectId if slug matches ID format
-      if (slug.match(/^[0-9a-fA-F]{24}$/)) {
+      if (mongoose.Types.ObjectId.isValid(slug)) {
         product = await Product.findById(slug);
       }
     }
@@ -86,15 +98,7 @@ const getAdminProducts = async (req, res, next) => {
   try {
     const products = await Product.find({}).sort({ createdAt: -1 });
 
-    const formatted = products.map((prod) => {
-      const p = prod.toObject();
-      p.id = p._id.toString();
-      p.name = p.title;
-      p.price = p.sellingPrice;
-      p.costPrice = p.purchasePrice;
-      p.shippingCost = p.shippingCostOrigin;
-      return p;
-    });
+    const formatted = products.map(formatAdminProduct);
 
     res.json(formatted);
   } catch (error) {
@@ -164,7 +168,7 @@ const createProduct = async (req, res, next) => {
     });
 
     const savedProduct = await newProduct.save();
-    res.status(201).json(savedProduct);
+    res.status(201).json(formatAdminProduct(savedProduct));
   } catch (error) {
     next(error);
   }
@@ -175,6 +179,10 @@ const createProduct = async (req, res, next) => {
 // @access  Private/Admin
 const updateProduct = async (req, res, next) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ message: 'Producto no encontrado o ID de producto no válido' });
+    }
+
     const product = await Product.findById(req.params.id);
     if (!product) {
       return res.status(404).json({ message: 'Producto no encontrado' });
@@ -228,7 +236,7 @@ const updateProduct = async (req, res, next) => {
     if (listPrice !== undefined) product.listPrice = Number(listPrice);
 
     const updatedProduct = await product.save();
-    res.json(updatedProduct);
+    res.json(formatAdminProduct(updatedProduct));
   } catch (error) {
     next(error);
   }
@@ -239,6 +247,10 @@ const updateProduct = async (req, res, next) => {
 // @access  Private/Admin
 const deleteProduct = async (req, res, next) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ message: 'Producto no encontrado o ID de producto no válido' });
+    }
+
     const product = await Product.findById(req.params.id);
     if (!product) {
       return res.status(404).json({ message: 'Producto no encontrado' });

@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 
@@ -148,7 +149,13 @@ const updateOrderStatus = async (req, res, next) => {
       return res.status(400).json({ message: 'Estado de orden no válido' });
     }
 
-    const order = await Order.findById(req.params.id);
+    let order;
+    if (mongoose.Types.ObjectId.isValid(req.params.id)) {
+      order = await Order.findById(req.params.id);
+    } else {
+      order = await Order.findOne({ orderNumber: req.params.id });
+    }
+
     if (!order) {
       return res.status(404).json({ message: 'Orden no encontrada' });
     }

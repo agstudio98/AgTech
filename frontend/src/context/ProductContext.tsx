@@ -62,21 +62,13 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const refreshProducts = async () => {
     try {
       const apiProducts = await getPublicProducts();
-      if (Array.isArray(apiProducts)) {
-        const stored = getStoredProducts();
+      if (Array.isArray(apiProducts) && apiProducts.length > 0) {
         const map = new Map<string, Product>();
 
         // Store API products
         apiProducts.forEach((p) => {
           const key = p.id || (p as any)._id;
           if (key) map.set(key, { ...p, id: key });
-        });
-
-        // Merge locally stored products so user-added products are never wiped on refresh
-        stored.forEach((p) => {
-          if (!map.has(p.id)) {
-            map.set(p.id, p);
-          }
         });
 
         const merged = Array.from(map.values());
@@ -110,16 +102,22 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const created = await createAdminProductApi(productData);
       if (created && (created.id || (created as any)._id)) {
         const finalId = created.id || (created as any)._id.toString();
+        const savedProductObj: Product = {
+          ...created,
+          id: finalId,
+          name: created.name || (created as any).title || productData.name,
+          price: created.price || (created as any).sellingPrice || productData.price,
+          costPrice: created.costPrice || (created as any).purchasePrice || productData.costPrice,
+          shippingCost: created.shippingCost || (created as any).shippingCostOrigin || productData.shippingCost
+        };
         setProducts((prev) => {
-          const updated = prev.map((p) =>
-            p.id === tempId ? { ...p, ...created, id: finalId } : p
-          );
+          const updated = prev.map((p) => (p.id === tempId ? savedProductObj : p));
           saveStoredProducts(updated);
           return updated;
         });
       }
     } catch (err) {
-      console.warn('[ProductContext] Backend offline/sleeping. Product saved locally:', err);
+      console.warn('[ProductContext] Error saving product to backend:', err);
     }
   };
 
@@ -131,7 +129,9 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
 
     try {
-      await updateAdminProductApi(id, updated);
+      if (!id.startsWith('prod-')) {
+        await updateAdminProductApi(id, updated);
+      }
     } catch (err) {
       console.warn('[ProductContext] Updated product locally:', err);
     }
@@ -145,7 +145,9 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
 
     try {
-      await deleteAdminProductApi(id);
+      if (!id.startsWith('prod-')) {
+        await deleteAdminProductApi(id);
+      }
     } catch (err) {
       console.warn('[ProductContext] Deleted product locally:', err);
     }
