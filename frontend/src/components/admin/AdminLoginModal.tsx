@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ArrowRight, ShieldAlert } from 'lucide-react';
+import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { useNavigate } from 'react-router-dom';
 import logoImg from '../../assets/images/Logo.png';
-import { loginAdminApi } from '../../services/api';
+import { loginAdminApi, loginAdminWithGoogleApi } from '../../services/api';
 
 interface AdminLoginModalProps {
   isOpen: boolean;
@@ -38,20 +39,28 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
         navigate('/admin');
         return;
       }
-    } catch (_) {
-      // Backend request error fallback check
+    } catch (err: any) {
+      setError(err?.message || 'No se pudo conectar con el servidor.');
+      setLoading(false);
     }
+  };
 
-    // Fallback check against valid admin credentials
-    if (email === 'admin@agtech.com' && password === 'admin123') {
+  const handleGoogleLogin = async (credential?: string) => {
+    if (!credential) return setError('Google no devolvió una credencial válida.');
+    setError('');
+    setLoading(true);
+    try {
+      const res = await loginAdminWithGoogleApi(credential);
+      if (!res?.token) throw new Error('No se pudo verificar la sesión.');
       localStorage.setItem('agtech_admin_session', 'true');
       onSuccessLogin();
       onClose();
       navigate('/admin');
-    } else {
-      setError('Credenciales incorrectas. Verifique su correo y contraseña.');
+    } catch (err: any) {
+      setError(err?.message || 'No se pudo iniciar sesión con Google.');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   return (
@@ -134,6 +143,13 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
+          {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
+            <div className="mt-4 flex justify-center">
+              <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
+                <GoogleLogin onSuccess={(response) => handleGoogleLogin(response.credential)} onError={() => setError('No se pudo abrir Google.')} />
+              </GoogleOAuthProvider>
+            </div>
+          )}
         </motion.div>
       </div>
     </AnimatePresence>

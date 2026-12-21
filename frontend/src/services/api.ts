@@ -112,6 +112,14 @@ export async function loginAdminApi(email: string, password: string): Promise<{ 
   };
 }
 
+export async function loginAdminWithGoogleApi(credential: string): Promise<{ token: string; user: any }> {
+  const data = await request<{ _id: string; name: string; email: string; role: string; token: string }>('/auth/google', {
+    method: 'POST', body: JSON.stringify({ credential })
+  });
+  if (data.token) localStorage.setItem('agtech_token', data.token);
+  return { token: data.token, user: { _id: data._id, name: data.name, email: data.email, role: data.role } };
+}
+
 /**
  * ADMIN API METHODS (Requires JWT Bearer Token)
  */
