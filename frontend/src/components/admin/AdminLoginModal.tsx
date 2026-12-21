@@ -6,6 +6,8 @@ import { useNavigate } from 'react-router-dom';
 import logoImg from '../../assets/images/Logo.png';
 import { loginAdminApi, loginAdminWithGoogleApi } from '../../services/api';
 
+const GOOGLE_CLIENT_ID = '179075373398-m4luve9oitf58ldl8ldu1ff84mk993b2.apps.googleusercontent.com';
+
 interface AdminLoginModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -143,13 +145,11 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
-          {import.meta.env.VITE_GOOGLE_CLIENT_ID && (
-            <div className="mt-4 flex justify-center">
-              <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
-                <GoogleLogin onSuccess={(response) => handleGoogleLogin(response.credential)} onError={() => setError('No se pudo abrir Google.')} />
-              </GoogleOAuthProvider>
-            </div>
-          )}
+          <div className="mt-4 flex justify-center">
+            <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+              <GoogleLogin onSuccess={(response) => handleGoogleLogin(response.credential)} onError={() => setError('No se pudo abrir Google.')} />
+            </GoogleOAuthProvider>
+          </div>
         </motion.div>
       </div>
     </AnimatePresence>

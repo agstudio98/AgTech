@@ -1,7 +1,8 @@
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
-const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+const GOOGLE_CLIENT_ID = '179075373398-m4luve9oitf58ldl8ldu1ff84mk993b2.apps.googleusercontent.com';
+const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
 
 const generateToken = (id) => {
   if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET no está configurado');
@@ -58,10 +59,10 @@ const getMe = async (req, res, next) => {
 
 const googleLoginUser = async (req, res, next) => {
   try {
-    if (!process.env.GOOGLE_CLIENT_ID || typeof req.body.credential !== 'string') {
-      return res.status(503).json({ message: 'El acceso con Google no está configurado' });
+    if (typeof req.body.credential !== 'string') {
+      return res.status(400).json({ message: 'Google no devolvió una credencial válida' });
     }
-    const ticket = await googleClient.verifyIdToken({ idToken: req.body.credential, audience: process.env.GOOGLE_CLIENT_ID });
+    const ticket = await googleClient.verifyIdToken({ idToken: req.body.credential, audience: GOOGLE_CLIENT_ID });
     const profile = ticket.getPayload();
     if (!profile?.email || profile.email_verified !== true) {
       return res.status(401).json({ message: 'Google no confirmó la dirección de correo' });
