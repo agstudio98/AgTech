@@ -145,11 +145,13 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
+          {import.meta.env.VITE_APK_BUILD !== 'true' && (
           <div className="mt-4 flex justify-center">
             <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
               <GoogleLogin onSuccess={(response) => handleGoogleLogin(response.credential)} onError={() => setError('No se pudo abrir Google.')} />
             </GoogleOAuthProvider>
           </div>
+        )}
         </motion.div>
       </div>
     </AnimatePresence>
