@@ -1,12 +1,9 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ArrowRight, ShieldAlert } from 'lucide-react';
-import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { useNavigate } from 'react-router-dom';
 import logoImg from '../../assets/images/Logo.png';
-import { loginAdminApi, loginAdminWithGoogleApi } from '../../services/api';
-
-const GOOGLE_CLIENT_ID = '179075373398-m4luve9oitf58ldl8ldu1ff84mk993b2.apps.googleusercontent.com';
+import { loginAdminApi } from '../../services/api';
 
 interface AdminLoginModalProps {
   isOpen: boolean;
@@ -43,24 +40,6 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
       }
     } catch (err: any) {
       setError(err?.message || 'No se pudo conectar con el servidor.');
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleLogin = async (credential?: string) => {
-    if (!credential) return setError('Google no devolvió una credencial válida.');
-    setError('');
-    setLoading(true);
-    try {
-      const res = await loginAdminWithGoogleApi(credential);
-      if (!res?.token) throw new Error('No se pudo verificar la sesión.');
-      localStorage.setItem('agtech_admin_session', 'true');
-      onSuccessLogin();
-      onClose();
-      navigate('/admin');
-    } catch (err: any) {
-      setError(err?.message || 'No se pudo iniciar sesión con Google.');
-    } finally {
       setLoading(false);
     }
   };
@@ -145,13 +124,6 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
-          {import.meta.env.VITE_APK_BUILD !== 'true' && (
-          <div className="mt-4 flex justify-center">
-            <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
-              <GoogleLogin onSuccess={(response) => handleGoogleLogin(response.credential)} onError={() => setError('No se pudo abrir Google.')} />
-            </GoogleOAuthProvider>
-          </div>
-        )}
         </motion.div>
       </div>
     </AnimatePresence>
