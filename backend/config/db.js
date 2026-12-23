@@ -25,21 +25,17 @@ const initAdminUser = async () => {
 };
 
 const connectDB = async () => {
-  try {
-    const conn = await mongoose.connect(
-      process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/agtech_db',
-      {
-        serverSelectionTimeoutMS: 5000
-      }
-    );
-    console.log(`[MongoDB Connected]: ${conn.connection.host}`);
-    await initAdminUser();
-  } catch (error) {
-    console.error(`[MongoDB Connection Error]: ${error.message}`);
-    console.error(
-      `MongoDB no esta activo en 127.0.0.1:27017. Por favor inicie el servicio MongoDB o verifique el MONGO_URI en su archivo .env.`
-    );
+  if (process.env.NODE_ENV === 'production' && !process.env.MONGO_URI) {
+    throw new Error('MONGO_URI no está configurado en el entorno de producción.');
   }
+
+  const conn = await mongoose.connect(
+    process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/agtech_db',
+    { serverSelectionTimeoutMS: 10000 }
+  );
+  console.log(`[MongoDB Connected]: ${conn.connection.host}`);
+  await initAdminUser();
+  return conn;
 };
 
 module.exports = connectDB;

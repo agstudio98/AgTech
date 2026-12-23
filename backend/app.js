@@ -17,9 +17,6 @@ const { errorHandler, notFound } = require('./middleware/errorHandler');
 // Load environment variables
 dotenv.config({ path: path.join(__dirname, '.env') });
 
-// Connect to Database
-connectDB();
-
 const app = express();
 
 // Global Middlewares
@@ -49,9 +46,10 @@ app.get('/favicon.ico', (req, res) => res.status(204).end());
 
 // API Health Check
 app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'ok',
-    message: 'AG Tech API E-Commerce Running',
+  const databaseReady = require('mongoose').connection.readyState === 1;
+  res.status(databaseReady ? 200 : 503).json({
+    status: databaseReady ? 'ok' : 'unavailable',
+    message: databaseReady ? 'AG Tech API E-Commerce Running' : 'Base de datos no conectada',
     timestamp: new Date()
   });
 });
@@ -83,11 +81,21 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`===========================================`);
-  console.log(` AG TECH API Server Running on Port ${PORT}`);
-  console.log(` Environment: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`===========================================`);
-});
+const startServer = async () => {
+  try {
+    await connectDB();
+    app.listen(PORT, () => {
+      console.log(`===========================================`);
+      console.log(` AG TECH API Server Running on Port ${PORT}`);
+      console.log(` Environment: ${process.env.NODE_ENV || 'development'}`);
+      console.log(`===========================================`);
+    });
+  } catch (error) {
+    console.error(`[Startup Error] MongoDB connection failed: ${error.message}`);
+    process.exitCode = 1;
+  }
+};
+
+if (require.main === module) void startServer();
 
 module.exports = app;
