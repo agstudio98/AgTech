@@ -16,7 +16,7 @@ const {
   getSalesChartData
 } = require('../controllers/metricsController');
 
-// All routes here are protected with JWT & Admin role middleware
+// All routes here require an authenticated admin session.
 router.use(protect, admin);
 
 // Product CRUD

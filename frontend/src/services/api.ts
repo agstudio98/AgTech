@@ -96,10 +96,10 @@ export async function createOrderApi(orderData: {
  * AUTH API METHODS
  */
 
-export async function loginAdminApi(email: string, password: string): Promise<{ token: string; user: any }> {
-  const data = await request<{ _id: string; name: string; email: string; role: string; token: string }>('/auth/login', {
+export async function loginAdminApi(username: string, password: string): Promise<{ token: string; user: any }> {
+  const data = await request<{ _id: string; name: string; email: string; username: string; role: string; token: string }>('/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password })
+    body: JSON.stringify({ username, password })
   });
 
   if (data.token) {
@@ -121,7 +121,7 @@ export async function loginAdminWithGoogleApi(credential: string): Promise<{ tok
 }
 
 /**
- * ADMIN API METHODS (Requires JWT Bearer Token)
+ * ADMIN API METHODS (Requires an authenticated session token)
  */
 
 export async function getAdminProductsApi(token?: string): Promise<Product[]> {

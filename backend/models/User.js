@@ -8,6 +8,13 @@ const userSchema = new mongoose.Schema(
       required: [true, 'El nombre es obligatorio'],
       trim: true
     },
+    username: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      sparse: true,
+      unique: true,
+    },
     email: {
       type: String,
       required: [true, 'El email es obligatorio'],

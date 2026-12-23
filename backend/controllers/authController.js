@@ -1,16 +1,15 @@
 const User = require('../models/User');
-const jwt = require('jsonwebtoken');
+const AuthSession = require('../models/AuthSession');
+const crypto = require('crypto');
 const { OAuth2Client } = require('google-auth-library');
 const GOOGLE_CLIENT_ID = '179075373398-m4luve9oitf58ldl8ldu1ff84mk993b2.apps.googleusercontent.com';
 const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
 
-const generateToken = (id) => {
-  if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET no está configurado');
-  return jwt.sign(
-    { id },
-    process.env.JWT_SECRET,
-    { expiresIn: '30d' }
-  );
+const createSessionToken = async (userId) => {
+  const token = crypto.randomBytes(32).toString('base64url');
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  await AuthSession.create({ user: userId, tokenHash, expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) });
+  return token;
 };
 
 // @desc    Auth user & get token
@@ -18,13 +17,15 @@ const generateToken = (id) => {
 // @access  Public
 const loginUser = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, username, password } = req.body;
+    const loginName = typeof username === 'string' ? username.trim().toLowerCase() : '';
+    const loginEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
-    if (!email || !password) {
-      return res.status(400).json({ message: 'Por favor ingrese email y contraseña' });
+    if ((!loginName && !loginEmail) || !password) {
+      return res.status(400).json({ message: 'Ingresá tu usuario y contraseña.' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    const user = await User.findOne(loginName ? { username: loginName } : { email: loginEmail });
 
     if (user && (await user.matchPassword(password))) {
       return res.json({
@@ -32,10 +33,10 @@ const loginUser = async (req, res, next) => {
         name: user.name,
         email: user.email,
         role: user.role,
-        token: generateToken(user._id)
+        token: await createSessionToken(user._id)
       });
     } else {
-      return res.status(401).json({ message: 'Credenciales inválidas (email o contraseña incorrectos)' });
+      return res.status(401).json({ message: 'Usuario o contraseña incorrectos.' });
     }
   } catch (error) {
     next(error);
@@ -73,7 +74,7 @@ const googleLoginUser = async (req, res, next) => {
     }
     return res.json({
       _id: user._id, name: user.name, email: user.email, role: user.role,
-      token: generateToken(user._id),
+      token: await createSessionToken(user._id),
     });
   } catch (error) {
     next(error);

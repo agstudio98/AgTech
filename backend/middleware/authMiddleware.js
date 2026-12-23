@@ -1,5 +1,6 @@
-const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const User = require('../models/User');
+const AuthSession = require('../models/AuthSession');
 
 const protect = async (req, res, next) => {
   let token;
@@ -10,19 +11,16 @@ const protect = async (req, res, next) => {
   ) {
     try {
       token = req.headers.authorization.split(' ')[1];
-      const decoded = jwt.verify(
-        token,
-        process.env.JWT_SECRET
-      );
-
-      req.user = await User.findById(decoded.id).select('-password');
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      const session = await AuthSession.findOne({ tokenHash, expiresAt: { $gt: new Date() } });
+      req.user = session ? await User.findById(session.user).select('-password') : null;
       if (!req.user) {
         return res.status(401).json({ message: 'Usuario no encontrado' });
       }
       return next();
     } catch (error) {
-      console.error('JWT verification error:', error.message);
-      return res.status(401).json({ message: 'No autorizado, token inválido o expirado' });
+      console.error('Session verification error:', error.message);
+      return res.status(401).json({ message: 'No autorizado, sesión inválida o expirada' });
     }
   }
 

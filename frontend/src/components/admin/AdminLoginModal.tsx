@@ -18,7 +18,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -30,7 +30,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
     setLoading(true);
 
     try {
-      const res = await loginAdminApi(email, password);
+      const res = await loginAdminApi(username, password);
       if (res && res.token) {
         localStorage.setItem('agtech_admin_session', 'true');
         onSuccessLogin();
@@ -83,14 +83,15 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-300 mb-1">
-                Correo Electrónico
+                Usuario
               </label>
               <input
-                type="email"
+                type="text"
                 required
-                placeholder="usuario@agtech.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="username"
+                placeholder="adminagtech"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 className="w-full p-3 rounded-xl bg-slate-900/80 border border-slate-700 text-xs text-white focus:border-[#0052FF] focus:outline-none"
               />
             </div>

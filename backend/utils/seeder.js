@@ -17,12 +17,13 @@ const seedData = async () => {
     await Order.deleteMany();
 
     // Keep administrator credentials out of source control.
-    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const adminUsername = (process.env.ADMIN_USERNAME || 'adminagtech').trim().toLowerCase();
     const adminPassword = process.env.ADMIN_PASSWORD;
-    if (adminEmail && adminPassword) {
-      let adminUser = await User.findOne({ email: adminEmail });
-      if (!adminUser) adminUser = new User({ name: 'Admin AG Tech', email: adminEmail });
+    if (adminPassword) {
+      let adminUser = await User.findOne({ username: adminUsername }) || await User.findOne({ role: 'admin' });
+      if (!adminUser) adminUser = new User({ name: 'Admin AG Tech', email: `${adminUsername}@admin.agtech.local` });
       adminUser.name = 'Admin AG Tech';
+      adminUser.username = adminUsername;
       adminUser.password = adminPassword;
       adminUser.role = 'admin';
       await adminUser.save();
