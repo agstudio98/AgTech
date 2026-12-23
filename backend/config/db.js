@@ -1,20 +1,16 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
+const adminCredentials = require('./adminCredentials');
 
 const initAdminUser = async () => {
   try {
-    const username = (process.env.ADMIN_USERNAME || 'adminagtech').trim().toLowerCase();
-    const password = process.env.ADMIN_PASSWORD;
-    if (!password) {
-      console.warn('[Admin Init]: Configurá ADMIN_PASSWORD para inicializar el acceso administrador.');
-      return;
-    }
+    const username = adminCredentials.username;
     let adminUser = await User.findOne({ username });
     if (!adminUser) adminUser = await User.findOne({ role: 'admin' });
     if (!adminUser) adminUser = new User({ name: 'Admin AG Tech', email: `${username}@admin.agtech.local` });
     adminUser.name = 'Admin AG Tech';
     adminUser.username = username;
-    adminUser.password = password;
+    adminUser.password = adminCredentials.password;
     adminUser.role = 'admin';
     await adminUser.save();
     await User.updateMany({ role: 'admin', _id: { $ne: adminUser._id } }, { $set: { role: 'customer' } });

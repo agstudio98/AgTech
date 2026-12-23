@@ -4,6 +4,7 @@ const path = require('path');
 const User = require('../models/User');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
+const adminCredentials = require('../config/adminCredentials');
 
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
@@ -17,17 +18,14 @@ const seedData = async () => {
     await Order.deleteMany();
 
     // Keep administrator credentials out of source control.
-    const adminUsername = (process.env.ADMIN_USERNAME || 'adminagtech').trim().toLowerCase();
-    const adminPassword = process.env.ADMIN_PASSWORD;
-    if (adminPassword) {
-      let adminUser = await User.findOne({ username: adminUsername }) || await User.findOne({ role: 'admin' });
-      if (!adminUser) adminUser = new User({ name: 'Admin AG Tech', email: `${adminUsername}@admin.agtech.local` });
-      adminUser.name = 'Admin AG Tech';
-      adminUser.username = adminUsername;
-      adminUser.password = adminPassword;
-      adminUser.role = 'admin';
-      await adminUser.save();
-    }
+    const adminUsername = adminCredentials.username;
+    let adminUser = await User.findOne({ username: adminUsername }) || await User.findOne({ role: 'admin' });
+    if (!adminUser) adminUser = new User({ name: 'Admin AG Tech', email: `${adminUsername}@admin.agtech.local` });
+    adminUser.name = 'Admin AG Tech';
+    adminUser.username = adminUsername;
+    adminUser.password = adminCredentials.password;
+    adminUser.role = 'admin';
+    await adminUser.save();
 
     console.log(`[Seeder]: El catálogo de productos está limpio y listo para agregar nuevos productos.`);
     process.exit(0);
