@@ -15,16 +15,16 @@ const seedData = async () => {
     await Product.deleteMany();
     await Order.deleteMany();
 
-    // Create Admin User if not exists
-    const adminExists = await User.findOne({ role: 'admin' });
-    if (!adminExists) {
-      await User.create({
-        name: 'Admin AG Tech',
-        email: 'admin@agtech.com',
-        password: 'admin123',
-        role: 'admin'
-      });
-      console.log(`[Seeder]: Usuario Administrador creado.`);
+    // Keep administrator credentials out of source control.
+    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (adminEmail && adminPassword) {
+      let adminUser = await User.findOne({ email: adminEmail });
+      if (!adminUser) adminUser = new User({ name: 'Admin AG Tech', email: adminEmail });
+      adminUser.name = 'Admin AG Tech';
+      adminUser.password = adminPassword;
+      adminUser.role = 'admin';
+      await adminUser.save();
     }
 
     console.log(`[Seeder]: El catálogo de productos está limpio y listo para agregar nuevos productos.`);

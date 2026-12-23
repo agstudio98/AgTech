@@ -3,16 +3,22 @@ const User = require('../models/User');
 
 const initAdminUser = async () => {
   try {
-    const adminExists = await User.findOne({ role: 'admin' });
-    if (!adminExists) {
-      await User.create({
-        name: 'Admin AG Tech',
-        email: 'admin@agtech.com',
-        password: 'admin123',
-        role: 'admin'
-      });
-      console.log('[System]: Usuario Administrador inicializado -> Email: admin@agtech.com | Password: admin123');
+    const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const password = process.env.ADMIN_PASSWORD;
+    if (!email || !password) {
+      console.warn('[Admin Init]: Configurá ADMIN_EMAIL y ADMIN_PASSWORD para inicializar el acceso administrador.');
+      return;
     }
+    if (email !== 'admin@agtech.com') {
+      await User.updateOne({ email: 'admin@agtech.com', role: 'admin' }, { $set: { role: 'customer' } });
+    }
+    let adminUser = await User.findOne({ email });
+    if (!adminUser) adminUser = new User({ name: 'Admin AG Tech', email });
+    adminUser.name = 'Admin AG Tech';
+    adminUser.password = password;
+    adminUser.role = 'admin';
+    await adminUser.save();
+    console.log(`[System]: Usuario Administrador inicializado -> Email: ${email}`);
   } catch (err) {
     console.error('[Admin Init Warning]:', err.message);
   }

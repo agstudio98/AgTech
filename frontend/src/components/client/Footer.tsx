@@ -57,7 +57,6 @@ export const Footer: React.FC = () => {
               Te acompañamos para resolver tus consultas y ayudarte a elegir el producto adecuado.
             </p>
           </div>
-
         </div>
 
         {/* Bottom Sub-Footer */}

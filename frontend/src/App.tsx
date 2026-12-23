@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import React, { useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import './index.css';
 import { ProductProvider } from './context/ProductContext';
 import { CartProvider } from './context/CartContext';
@@ -17,6 +17,13 @@ import { AdminLayout } from './components/admin/AdminLayout';
 
 import type { Product } from './types';
 
+const AdminRouteGuard: React.FC<{ isAdminLoggedIn: boolean; onLogout: () => void }> = ({ isAdminLoggedIn, onLogout }) => (
+  isAdminLoggedIn ? <AdminLayout onLogout={onLogout} /> : <Navigate to="/acceso-privado-agtech" replace />
+);
+
+const AdminAccessRoute: React.FC<{ onClose: () => void; onSuccessLogin: () => void }> = ({ onClose, onSuccessLogin }) => (
+  <AdminLoginModal isOpen onClose={onClose} onSuccessLogin={onSuccessLogin} />
+);
 const ClientPage: React.FC = () => {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [selectedProductForModal, setSelectedProductForModal] = useState<Product | null>(null);
@@ -44,26 +51,6 @@ const ClientPage: React.FC = () => {
   );
 };
 
-const AdminRouteGuard: React.FC<{
-  isAdminLoggedIn: boolean;
-  onOpenAdminLogin: () => void;
-  onLogout: () => void;
-}> = ({ isAdminLoggedIn, onOpenAdminLogin, onLogout }) => {
-  const location = useLocation();
-
-  useEffect(() => {
-    if (!isAdminLoggedIn && location.pathname.startsWith('/admin')) {
-      onOpenAdminLogin();
-    }
-  }, [isAdminLoggedIn, location.pathname, onOpenAdminLogin]);
-
-  if (isAdminLoggedIn) {
-    return <AdminLayout onLogout={onLogout} />;
-  }
-
-  return <Navigate to="/" replace />;
-};
-
 export function App() {
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(() => {
     return Boolean(
@@ -71,7 +58,6 @@ export function App() {
       localStorage.getItem('agtech_admin_session') === 'true'
     );
   });
-  const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(false);
 
   const handleLogout = () => {
     localStorage.removeItem('agtech_admin_session');
@@ -94,24 +80,21 @@ export function App() {
             <Route
               path="/admin/*"
               element={
-                <AdminRouteGuard
-                  isAdminLoggedIn={isAdminLoggedIn}
-                  onOpenAdminLogin={() => setIsAdminLoginOpen(true)}
-                  onLogout={handleLogout}
-                />
+                <AdminRouteGuard isAdminLoggedIn={isAdminLoggedIn} onLogout={handleLogout} />
               }
+            />
+
+            <Route
+              path="/acceso-privado-agtech"
+              element={isAdminLoggedIn
+                ? <Navigate to="/admin" replace />
+                : <AdminAccessRoute onClose={() => window.location.assign('/')} onSuccessLogin={() => setIsAdminLoggedIn(true)} />}
             />
 
             {/* Fallback Catch-all */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
 
-          {/* Admin Login Modal */}
-          <AdminLoginModal
-            isOpen={isAdminLoginOpen}
-            onClose={() => setIsAdminLoginOpen(false)}
-            onSuccessLogin={() => setIsAdminLoggedIn(true)}
-          />
         </BrowserRouter>
       </CartProvider>
     </ProductProvider>
