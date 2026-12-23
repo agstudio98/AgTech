@@ -1,13 +1,8 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { ShieldCheck, Lock, Truck, CreditCard, Heart } from 'lucide-react';
+import { ShieldCheck, Truck } from 'lucide-react';
 import logoImg from '../../assets/images/Logo.png';
 
-interface FooterProps {
-  onOpenAdminLogin: () => void;
-}
-
-export const Footer: React.FC<FooterProps> = ({ onOpenAdminLogin }) => {
+export const Footer: React.FC = () => {
   return (
     <footer className="bg-slate-900 text-slate-400 pt-16 pb-12 border-t border-slate-800 relative overflow-hidden text-left">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -55,18 +50,12 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdminLogin }) => {
             </ul>
           </div>
 
-          {/* Col 3: Admin & Direct Access */}
+          {/* Col 3: Service information */}
           <div className="md:col-span-4 space-y-3">
-            <h4 className="text-white font-bold text-sm tracking-wider uppercase">Acceso Operativo</h4>
+            <h4 className="text-white font-bold text-sm tracking-wider uppercase">Atención personalizada</h4>
             <p className="text-xs text-slate-400">
-              Módulo exclusivo de administración para control de stock, gestión de órdenes y márgenes.
+              Te acompañamos para resolver tus consultas y ayudarte a elegir el producto adecuado.
             </p>
-            <button
-              onClick={onOpenAdminLogin}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-[#0052FF] text-white text-xs font-bold transition-all border border-slate-700 hover:border-[#0052FF]"
-            >
-              <Lock className="w-4 h-4" /> Ingresar al Panel Admin
-            </button>
           </div>
 
         </div>

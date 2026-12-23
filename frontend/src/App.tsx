@@ -17,13 +17,13 @@ import { AdminLayout } from './components/admin/AdminLayout';
 
 import type { Product } from './types';
 
-const ClientPage: React.FC<{ onOpenAdminLogin: () => void }> = ({ onOpenAdminLogin }) => {
+const ClientPage: React.FC = () => {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [selectedProductForModal, setSelectedProductForModal] = useState<Product | null>(null);
 
   return (
     <div className="min-h-screen flex flex-col justify-between">
-      <Navbar onOpenAdminLogin={onOpenAdminLogin} />
+      <Navbar />
       <main className="flex-1">
         <Hero onSelectProduct={(prod) => setSelectedProductForModal(prod)} />
         <Catalog
@@ -34,7 +34,7 @@ const ClientPage: React.FC<{ onOpenAdminLogin: () => void }> = ({ onOpenAdminLog
         <ValueProps />
         <FAQSection />
       </main>
-      <Footer onOpenAdminLogin={onOpenAdminLogin} />
+      <Footer />
 
       {/* Cart Drawer & Checkout Flow */}
       <CartDrawer onProceedToCheckout={() => setIsCheckoutOpen(true)} />
@@ -87,7 +87,7 @@ export function App() {
             {/* Client Storefront Route */}
             <Route
               path="/"
-              element={<ClientPage onOpenAdminLogin={() => setIsAdminLoginOpen(true)} />}
+              element={<ClientPage />}
             />
 
             {/* Admin Dashboard Route */}

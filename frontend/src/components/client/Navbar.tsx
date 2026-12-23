@@ -4,7 +4,6 @@ import {
   Menu,
   X,
   ChevronRight,
-  Lock,
   Package,
   HelpCircle,
   CreditCard,
@@ -16,11 +15,7 @@ import { useCart } from '../../context/CartContext';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import logoImg from '../../assets/images/Logo.png';
 
-interface NavbarProps {
-  onOpenAdminLogin: () => void;
-}
-
-export const Navbar: React.FC<NavbarProps> = ({ onOpenAdminLogin }) => {
+export const Navbar: React.FC = () => {
   const { cartCount, setIsCartOpen } = useCart();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -112,15 +107,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAdminLogin }) => {
               )}
             </button>
 
-            {/* Admin Discreet Access */}
-            <button
-              onClick={onOpenAdminLogin}
-              title="Acceso Panel Administración"
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-600 hover:text-[#0052FF] transition-colors border border-slate-200/50"
-            >
-              <Lock className="w-4 h-4" />
-            </button>
-
             {/* Mobile Menu Toggle */}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -177,16 +163,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenAdminLogin }) => {
                     <span>Ver Carrito ({cartCount})</span>
                   </button>
 
-                  <button
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      onOpenAdminLogin();
-                    }}
-                    className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition-colors border border-slate-200"
-                  >
-                    <Lock className="w-3.5 h-3.5 text-slate-600" />
-                    <span>Admin</span>
-                  </button>
                 </div>
               </div>
             </motion.div>
